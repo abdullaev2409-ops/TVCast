@@ -69,7 +69,15 @@ class MainActivity : Activity() {
         playerView.player = player
         player.addListener(object : Player.Listener {
             override fun onPlayerError(error: PlaybackException) {
-                runOnUiThread { showError("Ошибка воспроизведения видео:\n" + (error.message ?: error.errorCodeName)) }
+                val chain = StringBuilder(error.errorCodeName)
+                var c: Throwable? = error
+                var depth = 0
+                while (c != null && depth < 5) {
+                    chain.append("\n").append(c.javaClass.simpleName).append(": ").append(c.message)
+                    c = c.cause
+                    depth++
+                }
+                runOnUiThread { showError("Ошибка воспроизведения видео:\n$chain") }
             }
         })
 
