@@ -16,7 +16,9 @@ import android.widget.TextView
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
+import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.ui.PlayerView
 import coil.load
 import okhttp3.OkHttpClient
@@ -65,7 +67,11 @@ class MainActivity : Activity() {
         addr = findViewById(R.id.addr)
         pass = findViewById(R.id.pass)
 
-        player = ExoPlayer.Builder(this).build()
+        // Разрешаем плееру следовать за перенаправлением http -> https (например, от Cloudflare).
+        val httpFactory = DefaultHttpDataSource.Factory().setAllowCrossProtocolRedirects(true)
+        player = ExoPlayer.Builder(this)
+            .setMediaSourceFactory(DefaultMediaSourceFactory(this).setDataSourceFactory(httpFactory))
+            .build()
         playerView.player = player
         player.addListener(object : Player.Listener {
             override fun onPlayerError(error: PlaybackException) {
