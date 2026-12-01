@@ -14,6 +14,8 @@ import android.widget.EditText
 import android.widget.ImageView
 import android.widget.TextView
 import androidx.media3.common.MediaItem
+import androidx.media3.common.PlaybackException
+import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.PlayerView
 import coil.load
@@ -65,6 +67,11 @@ class MainActivity : Activity() {
 
         player = ExoPlayer.Builder(this).build()
         playerView.player = player
+        player.addListener(object : Player.Listener {
+            override fun onPlayerError(error: PlaybackException) {
+                runOnUiThread { showError("Ошибка воспроизведения видео:\n" + (error.message ?: error.errorCodeName)) }
+            }
+        })
 
         val prefs = getSharedPreferences("cfg", Context.MODE_PRIVATE)
         base = prefs.getString("base", "") ?: ""
@@ -162,7 +169,20 @@ class MainActivity : Activity() {
         info.visibility = View.GONE
         playerView.visibility = View.GONE
         imageView.visibility = View.VISIBLE
-        imageView.load(url)
+        imageView.load(url) {
+            listener(onError = { _, result ->
+                runOnUiThread { showError("Не удалось загрузить фото:\n" + result.throwable.message) }
+            })
+        }
+    }
+
+    private fun showError(text: String) {
+        kind = "none"
+        player.stop()
+        playerView.visibility = View.GONE
+        imageView.visibility = View.GONE
+        info.visibility = View.VISIBLE
+        info.text = text
     }
 
     private fun stopAll() {
